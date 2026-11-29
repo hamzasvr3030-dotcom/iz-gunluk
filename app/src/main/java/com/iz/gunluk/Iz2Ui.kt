@@ -74,7 +74,8 @@ fun TodayHeader() {
     val streak = Insights.streak(Store.writtenDays)
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text(Tr.upper("${Tr.weekday(today)} · %02d:%02d".format(now.hour, now.minute)), style = MaterialTheme.typography.labelSmall, color = c.accent)
+            val who = kasa.sdk.rememberUserName()
+            Text(Tr.upper("${Tr.weekday(today)} · %02d:%02d".format(now.hour, now.minute) + (who?.let { " · Merhaba, $it" } ?: "")), style = MaterialTheme.typography.labelSmall, color = c.accent)
             Text("${today.dayOfMonth} ${Tr.months[today.monthValue - 1]}", fontFamily = Crimson, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, lineHeight = 44.sp, color = c.text)
             val bits = listOfNotNull(weather.takeIf { it.isNotBlank() }?.let { "⛅ $it" }, if (streak > 0) "🔥 $streak günlük yazma serisi" else "🔥 Seriyi bugün başlat")
             Text(bits.joinToString(" · "), color = c.sub, style = MaterialTheme.typography.bodyMedium)
