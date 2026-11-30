@@ -85,6 +85,8 @@ fun EditorScreen(r: Route.Editor) {
     var timePick by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var recorder by remember { mutableStateOf<MediaKit.Recorder?>(null) }
+    var longDict by remember { mutableStateOf<LongDictation?>(null) }
+    DisposableEffect(Unit) { onDispose { longDict?.stop() } }
     var recTick by remember { mutableLongStateOf(0L) }
     var locBusy by remember { mutableStateOf(false) }
     var drawing by remember { mutableStateOf(false) }
@@ -158,6 +160,16 @@ fun EditorScreen(r: Route.Editor) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR").putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true).putExtra(RecognizerIntent.EXTRA_PROMPT, if (keepAudio) "Konuş: hem ses notu hem yazı olacak" else "Konuş, ben yazayım")
         if (keepAudio) i.putExtra("android.speech.extra.GET_AUDIO_FORMAT", "audio/AMR").putExtra("android.speech.extra.GET_AUDIO", true)
         try { Lock.suppress = true; speech.launch(i) } catch (_: Exception) { Lock.suppress = false; Nav.toast = "Bu cihazda konuşma tanıma bulunamadı" }
+    }
+    fun appendSpoken(t: String) {
+        val cur = body; val at = cur.selection.end
+        val pre = cur.text.substring(0, at); val sep = if (pre.isEmpty() || pre.endsWith(" ") || pre.endsWith("\n")) "" else " "
+        val ins = sep + t.replaceFirstChar { it.uppercase() } + "."
+        setBody(TextFieldValue(pre + ins + cur.text.substring(at), TextRange(at + ins.length)))
+    }
+    val longPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) Nav.toast = "Mikrofon izni gerekli"
+        else { val d = LongDictation(ctx) { appendSpoken(it) }; if (d.start()) longDict = d else Nav.toast = "Bu cihazda konuşma tanıma bulunamadı" }
     }
     val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) { val rc = MediaKit.Recorder(ctx); if (rc.start()) recorder = rc else Nav.toast = "Kayıt başlatılamadı" } else Nav.toast = "Mikrofon izni gerekli"
@@ -366,6 +378,16 @@ fun EditorScreen(r: Route.Editor) {
         }
 
         // ----- kayıt çubuğu -----
+        longDict?.let { ld ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundS).background(c.danger.copy(alpha = 0.12f))
+                .clickable { ld.stop(); longDict = null }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.GraphicEq, null, tint = c.danger); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Dinliyorum… konuştukça yazıya dökülüyor", color = c.text, style = MaterialTheme.typography.labelLarge)
+                    Text(ld.partial.ifBlank { "Durdurmak için dokun" }, color = c.sub, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                }
+            }
+        }
         recorder?.let { rc ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(CircleShape).background(c.danger.copy(alpha = 0.15f)).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -420,6 +442,10 @@ fun EditorScreen(r: Route.Editor) {
                         else { micPerm.launch(Manifest.permission.RECORD_AUDIO) }
                     }
                     Tool(Icons.Rounded.KeyboardVoice, "Konuşarak yaz") { dictate() }
+                    Tool(Icons.Rounded.GraphicEq, if (longDict != null) "Sesli günlüğü durdur" else "Sesli günlük (uzun dikte)", if (longDict != null) c.danger else null) {
+                        if (longDict != null) { longDict?.stop(); longDict = null; Nav.toast = "Sesli günlük durdu" }
+                        else longPerm.launch(Manifest.permission.RECORD_AUDIO)
+                    }
                     Tool(Icons.Rounded.RecordVoiceOver, "Sesli not + yazı") { dictate(keepAudio = true) }
                     Tool(if (locBusy) Icons.Rounded.HourglassTop else Icons.Rounded.MyLocation, "Konum ve hava") {
                         if (MediaKit.hasLocation(ctx)) addLocation() else { locPerm.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) }

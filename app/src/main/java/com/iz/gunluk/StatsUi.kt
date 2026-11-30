@@ -155,6 +155,9 @@ fun StatsScreen() {
             }
         }
 
+        SectionTitle("Duygu haritası")
+        MoodYearMap()
+        Spacer(Modifier.height(10.dp))
         SectionTitle("Özetler")
         IzCard(onClick = { Nav.go(Route.Summary(ym.atDay(1).toEpochDay(), ym.atEndOfMonth().toEpochDay(), "${Tr.monthYear(ym.atDay(1))} özeti")) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {

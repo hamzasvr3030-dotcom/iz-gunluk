@@ -58,10 +58,11 @@ object Reminders {
         Intent(ctx, MainActivity::class.java).putExtra("open", what).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    fun notify(ctx: Context, id: Int, title: String, text: String, what: String) {
+    fun notify(ctx: Context, id: Int, title: String, text: String, what: String, pic: android.graphics.Bitmap? = null) {
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return
         val n = NotificationCompat.Builder(ctx, CH).setSmallIcon(R.drawable.ic_note).setContentTitle(title).setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true)
+            .setStyle(if (pic != null) NotificationCompat.BigPictureStyle().bigPicture(pic).setSummaryText(text) else NotificationCompat.BigTextStyle().bigText(text))
+            .apply { if (pic != null) setLargeIcon(pic) }.setAutoCancel(true)
             .setColor(Palette.accents.getOrElse(Prefs.accent) { Palette.accents[0] }.second.toArgb())
             .setContentIntent(open(ctx, what, id)).build()
         try { NotificationManagerCompat.from(ctx).notify(id, n) } catch (_: SecurityException) { }
@@ -79,7 +80,9 @@ object Reminders {
             val past = Insights.onThisDay(Store.entries.filter { !it.hidden }, today).firstOrNull()
             if (past != null) {
                 val y = today.year - past.date.year
-                notify(ctx, 11, "Tam $y yıl önce bugün…", past.title.ifBlank { past.plain.take(120) }.ifBlank { "O gün neler yaşamıştın?" }, "memories")
+                val withPic = Insights.onThisDay(Store.entries.filter { !it.hidden }, today).firstOrNull { it.photos.isNotEmpty() } ?: past
+                val yy = today.year - withPic.date.year
+                notify(ctx, 11, "📸 Tam $yy yıl önce bugün…", withPic.title.ifBlank { withPic.plain.take(120) }.ifBlank { "O gün neler yaşamıştın?" }, "memories", MemoryPic.of(withPic))
                 Prefs.putLong("memNotified", todayKey)
             }
         }
