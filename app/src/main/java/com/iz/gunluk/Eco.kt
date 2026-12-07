@@ -78,6 +78,9 @@ object Eco {
         }
     }
 
+    /** Açık Defter'in gönderdiği günlük çalışma özeti (gün → metin). */
+    fun study(ctx: Context, day: Long): String = ctx.getSharedPreferences("eco_study", Context.MODE_PRIVATE).getString(day.toString(), "").orEmpty()
+
     /** Ruh hâli puanından (1–5) en yakın ana duygu. */
     fun moodFromScore(s: Int): String? = when (s) { 5 -> "mutlu"; 4 -> "huzurlu"; 3 -> "sakin"; 2 -> "yorgun"; 1 -> "uzgun"; else -> null }
 }
@@ -86,6 +89,7 @@ object Eco {
  * İz'in ekosistem sağlayıcısı (yalnızca Kasa'nın güvendiği uygulamalar):
  *  - call("moods", "from,to") → json [{day, mood 1–5}]  (Seyir: uyku ve ruh hâli)
  *  - call("today") → wrote, mood, streak                  (Rota/Kasa özeti)
+ *  - call("study", "epochDay", extras text)               (Açık Defter: günün çalışma özeti)
  */
 class EcoProvider : ContentProvider() {
     override fun onCreate() = true
@@ -100,6 +104,16 @@ class EcoProvider : ContentProvider() {
                 val arr = JSONArray()
                 Factors.dayScores(vis.filter { it.day in a..b }).toSortedMap().forEach { (d, s) -> arr.put(JSONObject().put("day", d).put("mood", Math.round(s).toInt().coerceIn(1, 5))) }
                 Bundle().apply { putString("json", arr.toString()) }
+            }
+            "study" -> {
+                val day = arg?.trim()?.toLongOrNull() ?: LocalDate.now().toEpochDay()
+                val text = (extras?.getString("text") ?: extras?.getString("json")).orEmpty().trim().take(400)
+                ctx.getSharedPreferences("eco_study", Context.MODE_PRIVATE).edit().putString(day.toString(), text).apply()
+                // o günün girdilerine işle (gövdeye dokunmaz; ayrı kart olarak görünür)
+                if (Prefs.studyAuto) android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    runCatching { Store.mapAll { e -> if (e.day == day && e.study != text) e.copy(study = text) else e } }
+                }
+                Bundle().apply { putBoolean("ok", true) }
             }
             "today" -> {
                 val t = LocalDate.now().toEpochDay()

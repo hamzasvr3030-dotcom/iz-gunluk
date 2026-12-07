@@ -316,6 +316,13 @@ fun LinksSection(e: Entry) {
     val all = Store.visible()
     val out = remember(e, Store.version) { Links.outgoing(e, all) }
     val back = remember(e, Store.version) { Links.backlinks(e, all) }
+    if (e.study.isNotBlank()) {
+        Spacer(Modifier.height(16.dp))
+        IzCard(color = c.card2) {
+            Label("Açık Defter · çalıştıkların", Color(0xFF7DA2FF))
+            Spacer(Modifier.height(6.dp)); Text(e.study, color = c.text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
     if (e.rota.isNotBlank()) {
         Spacer(Modifier.height(16.dp))
         IzCard(color = c.card2) {
@@ -753,6 +760,9 @@ fun MeScreen() {
         }
         Group("Bağlantılar") {
             SettingRow("Rota", if (Eco.installed(ctx, Eco.ROTA)) "Günün özeti yazma ekranındaki ✓ düğmesiyle eklenir" else "Rota yüklü değil", Icons.Rounded.TaskAlt)
+            SettingRow("Açık Defter", if (Eco.installed(ctx, "com.acikdefter.app")) "Günün çalışma özeti o günün girdilerine eklenir" else "Açık Defter yüklü değil", Icons.Rounded.School, onClick = { Prefs.studyAuto = !Prefs.studyAuto; Prefs.save() }) {
+                Switch(Prefs.studyAuto, { Prefs.studyAuto = it; Prefs.save() })
+            }
             SettingRow("Kadraj", if (Eco.installed(ctx, Eco.KADRAJ)) "Günün şarkısı yeni girdilere eklenir" else "Kadraj yüklü değil", Icons.Rounded.MusicNote, onClick = { Prefs.kadrajSong = !Prefs.kadrajSong; Prefs.save() }) {
                 Switch(Prefs.kadrajSong, { Prefs.kadrajSong = it; Prefs.save() })
             }

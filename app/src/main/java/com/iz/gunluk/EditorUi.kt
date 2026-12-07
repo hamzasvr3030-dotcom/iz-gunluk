@@ -193,6 +193,7 @@ fun EditorScreen(r: Route.Editor) {
         else if (r.id == null && !pickTemplate) { delay(250); runCatching { bodyFocus.requestFocus() } }
         if (r.id == null && Prefs.weatherAuto && MediaKit.hasLocation(ctx)) addLocation()
         if (r.id == null && Prefs.kadrajSong && e.song.isBlank()) Eco.kadrajSong(ctx, e.day)?.let { s -> update { it.copy(song = s) } }
+        if (r.id == null && Prefs.studyAuto && e.study.isBlank()) Eco.study(ctx, e.day).takeIf { it.isNotBlank() }?.let { s -> update { it.copy(study = s) } }
     }
     // Günlük türü seçilince ve sayfa boşsa türün şablonunu yerleştir
     LaunchedEffect(e.kind) {
@@ -337,6 +338,7 @@ fun EditorScreen(r: Route.Editor) {
                     if (e.hidden) MetaChip(Icons.Rounded.Lock, "Gizli", c.sub) { }
                     if (e.song.isNotBlank()) MetaChip(Icons.Rounded.MusicNote, e.song, IzRose) { update { it.copy(song = "") } }
                     if (e.rota.isNotBlank()) MetaChip(Icons.Rounded.TaskAlt, "Rota özeti", Color(0xFF4ADE80)) { details = true }
+                    if (e.study.isNotBlank()) MetaChip(Icons.Rounded.School, "Çalışma özeti", Color(0xFF7DA2FF)) { details = true }
                     if (e.fine.isNotEmpty()) MetaChip(Icons.Rounded.FavoriteBorder, e.fine.joinToString(", "), IzRose) { details = true }
                 }
             }
@@ -366,6 +368,13 @@ fun EditorScreen(r: Route.Editor) {
             if (other.isNotEmpty() && !focus) {
                 Spacer(Modifier.height(12.dp))
                 MediaStrip(other, onRemove = { m -> update { it.copy(media = it.media - m) } })
+            }
+            if (e.study.isNotBlank() && !focus) {
+                Spacer(Modifier.height(12.dp))
+                IzCard(color = c.card2, pad = 14.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Label("Açık Defter · bugün çalıştıkların", Color(0xFF7DA2FF), Modifier.weight(1f)); Text("Kaldır", color = c.sub, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { update { it.copy(study = "") } }) }
+                    Text(e.study, color = c.text, style = MaterialTheme.typography.bodyMedium)
+                }
             }
             if (e.rota.isNotBlank() && !focus) {
                 Spacer(Modifier.height(12.dp))
@@ -431,6 +440,9 @@ fun EditorScreen(r: Route.Editor) {
                     Tool(Icons.Rounded.Draw, "El yazısı / çizim") { drawing = true }
                     Tool(Icons.Rounded.TaskAlt, "Rota'dan günün özeti") {
                         scope.launch { val t = Eco.rotaToday(ctx); if (t == null) Nav.toast = if (Eco.installed(ctx, Eco.ROTA)) "Rota'dan özet alınamadı" else "Rota yüklü değil" else update { it.copy(rota = t) } }
+                    }
+                    Tool(Icons.Rounded.School, "Açık Defter'den çalışma özeti") {
+                        val s = Eco.study(ctx, e.day); if (s.isBlank()) Nav.toast = if (Eco.installed(ctx, "com.acikdefter.app")) "Bu gün için çalışma özeti yok" else "Açık Defter yüklü değil" else update { it.copy(study = s) }
                     }
                     Tool(Icons.Rounded.MusicNote, "Kadraj'dan günün şarkısı") {
                         scope.launch { val s = Eco.kadrajSong(ctx, e.day); if (s == null) Nav.toast = if (Eco.installed(ctx, Eco.KADRAJ)) "Bugün Kadraj'da şarkı dinlenmemiş" else "Kadraj yüklü değil" else update { it.copy(song = s) } }

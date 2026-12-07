@@ -56,6 +56,8 @@ data class Entry(
     val sleep: Double = 0.0,
     /** Rota'dan eklenen gün özeti (tamamlanan görevler/alışkanlıklar). */
     val rota: String = "",
+    /** Açık Defter'den o günün çalışma özeti ("Dinamik 75 dk · Malzeme 75 dk"). */
+    val study: String = "",
 ) {
     val moods: List<String> get() = listOfNotNull(mood) + extraMoods
     /** Metin içindeki @kişi etiketleri. */
@@ -76,7 +78,7 @@ data class Entry(
         .put("tags", JSONArray(tags)).put("media", JSONArray(media.map { it.json() }))
         .put("place", place).put("lat", lat ?: JSONObject.NULL).put("lon", lon ?: JSONObject.NULL)
         .put("weather", weather).put("fav", fav).put("hidden", hidden).put("template", template).put("question", question).put("extraMoods", JSONArray(extraMoods))
-        .put("kind", kind).put("fine", JSONArray(fine)).put("song", song).put("screenMin", screenMin).put("sleep", sleep).put("rota", rota)
+        .put("kind", kind).put("fine", JSONArray(fine)).put("song", song).put("screenMin", screenMin).put("sleep", sleep).put("rota", rota).put("study", study)
 
     companion object {
         fun from(o: JSONObject): Entry {
@@ -96,6 +98,7 @@ data class Entry(
                 fine = o.optJSONArray("fine")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
                 song = o.optString("song"), screenMin = o.optInt("screenMin", -1), sleep = o.optDouble("sleep", 0.0).let { if (it.isNaN()) 0.0 else it },
                 rota = o.optString("rota"),
+                study = o.optString("study"),
             )
         }
     }
