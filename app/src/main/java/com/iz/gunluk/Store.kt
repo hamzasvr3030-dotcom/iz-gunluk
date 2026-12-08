@@ -20,6 +20,7 @@ class App : Application() {
         super.onCreate()
         Prefs.init(this)
         Store.init(this)
+        kopru.sync.Kopru.init(this) { listOf(KopruIz) }
         Reminders.createChannel(this)
         Reminders.schedule(this)
         QuickMood.schedule(this)
@@ -111,6 +112,7 @@ object Store {
             try { write("entries.json", p.first); write("letters.json", p.second); write("habits.json", p.third) } catch (_: Exception) { }
         }
         IzWidget.update(ctx)
+        kopru.sync.Kopru.poke(ctx)
     }
 
     /** Bekleyen yazmaları bitirir (dışa aktarma öncesi). */

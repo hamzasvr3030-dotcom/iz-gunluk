@@ -130,7 +130,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStart() { super.onStart(); Lock.onStart(); IzWidget.update(this) }
-    override fun onResume() { super.onResume(); Lock.onResume() }
+    override fun onResume() { super.onResume(); Lock.onResume(); kopru.sync.Kopru.poke(this, 800) }
     override fun onStop() {
         super.onStop(); Lock.onStop(); MediaKit.Player.stop()
         lifecycleScope.launch { Backup.autoBackup(applicationContext) }

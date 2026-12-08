@@ -769,6 +769,8 @@ fun MeScreen() {
             SettingRow("Seyir", if (Prefs.seyirLink) "Ekran süresi içgörülere ekleniyor" else "Kapalı · İçgörü sekmesinden açılır", Icons.Rounded.PhoneAndroid, onClick = { Nav.tab = 3 })
             SettingRow("Kasa", if (kasa.sdk.KasaSdk.kasaInstalled(ctx)) "Medya dahil şifreli yedek Kasa üzerinden" else "Kasa yüklü değil", Icons.Rounded.Shield)
         }
+        Spacer(Modifier.height(16.dp))
+        kopru.sync.KopruCard("Giden: girdilerin tarihi, saati, başlığı, metni, ruh hâli ve etiketleri. Gitmeyen: gizli girdiler, sahte günlük, fotoğraf/ses/video, konum ve hava.")
         Group {
             SettingRow("Ayarlar", "Tema, gece modu, kilit, yedek", Icons.Rounded.Settings, onClick = { Nav.go(Route.Settings) })
             SettingRow("Çöp kutusu", null, Icons.Rounded.DeleteOutline, onClick = { Nav.go(Route.Trash) })
