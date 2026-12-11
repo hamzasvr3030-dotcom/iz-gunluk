@@ -770,7 +770,13 @@ fun MeScreen() {
             SettingRow("Kasa", if (kasa.sdk.KasaSdk.kasaInstalled(ctx)) "Medya dahil şifreli yedek Kasa üzerinden" else "Kasa yüklü değil", Icons.Rounded.Shield)
         }
         Spacer(Modifier.height(16.dp))
-        kopru.sync.KopruCard("Giden: girdilerin tarihi, saati, başlığı, metni, ruh hâli ve etiketleri. Gitmeyen: gizli girdiler, sahte günlük, fotoğraf/ses/video, konum ve hava.")
+        kopru.sync.KopruCard("Giden: girdilerin tarihi, saati, başlığı, metni, ruh hâli ve etiketleri (isteğe bağlı uyku ve enerji). Gitmeyen: gizli girdiler, sahte günlük, fotoğraf/ses/video, konum ve hava.")
+        Spacer(Modifier.height(8.dp))
+        Group {
+            SettingRow("Uyku ve enerjiyi de gönder", "Claude'la ruh hâli eğilimlerini birlikte konuşmak için", Icons.Rounded.Bedtime, onClick = { Prefs.kopruMore = !Prefs.kopruMore; Prefs.save(); Store.mapAll { it.copy(updated = if (it.sleep > 0 || it.energy > 0) System.currentTimeMillis() else it.updated) } }) {
+                Switch(Prefs.kopruMore, { Prefs.kopruMore = it; Prefs.save(); Store.mapAll { e -> e.copy(updated = if (e.sleep > 0 || e.energy > 0) System.currentTimeMillis() else e.updated) } })
+            }
+        }
         Group {
             SettingRow("Ayarlar", "Tema, gece modu, kilit, yedek", Icons.Rounded.Settings, onClick = { Nav.go(Route.Settings) })
             SettingRow("Çöp kutusu", null, Icons.Rounded.DeleteOutline, onClick = { Nav.go(Route.Trash) })

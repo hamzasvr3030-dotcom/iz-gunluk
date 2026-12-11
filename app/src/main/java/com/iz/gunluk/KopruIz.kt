@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 /**
  * İz ↔ Köprü: yalnızca metin alanları gider (tarih, saat, başlık, metin, ruh hâli, etiketler).
- * Gizli girdiler, sahte günlük ve medya/konum asla gönderilmez; sunucudan gelen değişiklik
+ * Uyku ve enerji yalnızca Prefs.kopruMore açıksa gider. Gizli girdiler, sahte günlük ve medya/konum asla gönderilmez; sunucudan gelen değişiklik
  * yereldeki diğer alanlara (medya, konum, hava…) dokunmaz.
  */
 object KopruIz : Table {
@@ -24,6 +24,8 @@ object KopruIz : Table {
         JSONObject().put("id", e.id).put("created", e.created).put("updated", e.updated)
             .put("day", Kopru.dayStr(e.day)).put("time", e.time).put("title", e.title).put("body", e.body)
             .put("mood", e.mood ?: JSONObject.NULL).put("tags", JSONArray(e.tags)).put("source", "iz")
+            .put("energy", if (Prefs.kopruMore && e.energy > 0) e.energy else JSONObject.NULL)
+            .put("sleep", if (Prefs.kopruMore && e.sleep > 0) e.sleep else JSONObject.NULL)
     }
 
     override suspend fun apply(rows: List<JSONObject>) {
@@ -40,6 +42,8 @@ object KopruIz : Table {
             Store.upsert(base.copy(
                 updated = r.upd(), day = day, time = r.str("time").orEmpty(), title = r.str("title").orEmpty(),
                 body = r.str("body").orEmpty(), mood = r.str("mood")?.ifBlank { null }, tags = Kopru.strings(r.str("tags")),
+                energy = if (r.isNull("energy") || !r.has("energy")) base.energy else r.optInt("energy").coerceIn(0, 10),
+                sleep = if (r.isNull("sleep") || !r.has("sleep")) base.sleep else r.optDouble("sleep").coerceIn(0.0, 24.0),
             ))
         }
     }
